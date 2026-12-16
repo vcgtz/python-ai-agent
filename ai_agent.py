@@ -17,6 +17,18 @@ TOOLS = [
                 "required": ["folder"]
             }
         }
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "read_file",
+            "description": "Read a text file and return its contents.",
+            "parameters": {
+                "type": "object",
+                "properties": {"path": {"type": "string"}},
+                "required": ["path"]
+            }
+        }
     }
 ]
 
@@ -32,10 +44,13 @@ def run_tool(call):
     args = json.loads(call.function.arguments)
     trace("harness", "tool", f"{call.function.name}({args})")
 
-    result = list_files(**args)
+    result = TOOLS_FUNCTIONS[call.function.name](**args)
     trace("tool", "harness", f"{len(result)} characters")
 
     return result
+
+def read_file(path):
+    return Path(path).read_text()
 
 def ask_model(messages):
     trace("harness", "model", f"sending {len(messages)} message(s)")
@@ -56,6 +71,11 @@ def ask_model(messages):
         trace("model", "harness", f"text reply ({len(reply.content)} characters)")
 
     return reply
+
+TOOLS_FUNCTIONS = {
+    "list_files": list_files,
+    "read_file": read_file,
+}
 
 messages = []
 
