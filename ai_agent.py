@@ -29,6 +29,32 @@ def ask_model(messages):
     return reply
 
 
+def run_turn(messages, ask_model, run_tool, max_rounds=2):
+    rounds = 0
+
+    while True:
+        reply = ask_model(messages)
+
+        if not reply.tool_calls:
+            return reply.content
+
+        if rounds >= max_rounds:
+            for call in reply.tool_calls:
+                messages.append({
+                    "role": "tool",
+                    "tool_call_id": call.id,
+                    "content": "Tool call not executed: maximum tool rounds reached.",
+                })
+
+            return "Stopped because the maximum number of tool-call rounds was reached."
+
+        for call in reply.tool_calls:
+            result = run_tool(call)
+            messages.append({"role": "tool", "tool_call_id": call.id, "content": result})
+
+        rounds += 1
+
+
 def main():
     messages = []
 
@@ -36,16 +62,9 @@ def main():
         user_input = input("you -> harness: ")
         messages.append({"role": "user", "content": user_input})
 
-        reply = ask_model(messages)
+        answer = run_turn(messages, ask_model, run_tool, max_rounds=2)
 
-        while reply.tool_calls:
-            for call in reply.tool_calls:
-                result = run_tool(call)
-                messages.append({"role": "tool", "tool_call_id": call.id, "content": result})
-
-            reply = ask_model(messages)
-
-        print(f"harness -> you: {reply.content}")
+        print(f"harness -> you: {answer}")
 
 
 if __name__ == "__main__":
