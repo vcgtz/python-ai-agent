@@ -85,7 +85,7 @@ while True:
 
     reply = ask_model(messages)
 
-    if reply.tool_calls:
+    while reply.tool_calls:
         for call in reply.tool_calls:
             result = run_tool(call)
             messages.append({"role": "tool", "tool_call_id": call.id, "content": result})
